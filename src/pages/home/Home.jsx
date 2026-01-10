@@ -12,7 +12,7 @@ export default function Home() {
         const token = localStorage.getItem("accessToken");
         if (!token) return;
 
-        const res = await axios.get("/auth/profile")
+        const res = await api.get("/auth/profile")
 
         // ✅ Ambil langsung data user
         setUser(res.data);
