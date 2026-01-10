@@ -45,8 +45,8 @@ export default function UserProfile() {
   const handleSave = async () => {
     try {
       const token = localStorage.getItem("accessToken");
-      await axios.put(
-  "http://localhost:5000/api/auth/profile",
+      await api.put(
+  "/auth/profile",
   {
     nama: profile.nama,
     no_telp: profile.no_telp,

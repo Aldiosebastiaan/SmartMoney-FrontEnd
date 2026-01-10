@@ -46,20 +46,21 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
 
   // 🔹 Ambil profil user login
+// 🔹 Ambil profil user login
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem("accessToken");
-        if (!token) return;
-
-        const res = await axios.get("http://localhost:5000/api/auth/profile", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        // 1. Gunakan 'api' (axios instance) yang sudah kita buat, bukan 'axios' biasa
+        // 2. Anda tidak perlu lagi menulis header Authorization manual karena sudah ada di interceptor api.js
+        const res = await api.get("/auth/profile");
 
         setUser(res.data);
       } catch (err) {
         console.error("Gagal ambil profil:", err);
-        toast.error("Gagal memuat profil pengguna");
+        // Jangan tampilkan toast error jika memang belum login (unauthorized)
+        if (err.response?.status !== 401) {
+          toast.error("Gagal memuat profil pengguna");
+        }
       }
     };
 
@@ -73,9 +74,7 @@ export default function Dashboard() {
         const token = localStorage.getItem("accessToken");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:5000/api/transaksi", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await api.get("/api/transaksi")
 
         const transaksi = Array.isArray(res.data?.data)
   ? res.data.data
