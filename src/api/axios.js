@@ -1,11 +1,7 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: "http://localhost:5000/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+const API_URL = import.meta.env.VITE_API_URL;
+axios.get('${API_URL}/api');
 
 // Middleware: tambahkan token otomatis kalau ada
 api.interceptors.request.use((config) => {
