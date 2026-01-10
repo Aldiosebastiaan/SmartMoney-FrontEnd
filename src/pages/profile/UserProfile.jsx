@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { User, Mail, Lock, Camera, Edit3, Save, Phone, MapPin, Trash2 } from "lucide-react";
-import { api } from "axios";
+import api from "../../api/axios.js";
 
 export default function UserProfile() {
   const [profile, setProfile] = useState({
