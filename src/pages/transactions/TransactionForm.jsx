@@ -30,6 +30,14 @@ export default function TransactionForm() {
     setPage(1); // Reset ke halaman 1 jika limit berubah
   };
 
+  const handleChange = (e) => {
+  const { name, value } = e.target;
+  setForm((prev) => ({
+    ...prev,
+    [name]: value,
+  }));
+};
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -77,14 +85,14 @@ export default function TransactionForm() {
           type="text"
           name="nama"
           value={form.nama}
-          onChange={handleLimitChange}
+          onChange={handleChange}
           placeholder="Nama transaksi"
           className="p-2 rounded bg-gray-800 border border-gray-700"
         />
         <select
           name="kategori"
           value={form.kategori}
-          onChange={handleLimitChange}
+          onChange={handleChange}
           className="p-2 rounded bg-gray-800 border border-gray-700"
         >
           <option value="">Pilih kategori</option>
@@ -95,7 +103,7 @@ export default function TransactionForm() {
           type="number"
           name="nominal"
           value={form.nominal}
-          onChange={handleLimitChange}
+          onChange={handleChange}
           placeholder="Nominal"
           className="p-2 rounded bg-gray-800 border border-gray-700"
         />
@@ -103,7 +111,7 @@ export default function TransactionForm() {
           type="date"
           name="tanggal"
           value={form.tanggal}
-          onChange={handleLimitChange}
+          onChange={handleChange}
           className="p-2 rounded bg-gray-800 border border-gray-700"
         />
         <button className="col-span-4 bg-blue-600 py-2 rounded">
@@ -116,7 +124,7 @@ export default function TransactionForm() {
           <span className="text-sm text-gray-400">Tampilkan</span>
           <select 
             value={limit} 
-            onChange={handleLimitChange}
+            onChange={handleChange}
             className="bg-gray-900 border border-gray-700 rounded p-1 text-sm outline-none focus:ring-1 focus:ring-blue-500"
           >
             <option value="5">5</option>
