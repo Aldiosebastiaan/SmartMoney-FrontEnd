@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import axios from "axios";
+import toast from "react-hot-toast";
 import {
   BarChart,
   Bar,
@@ -14,7 +16,6 @@ import {
 } from "recharts";
 import { Wallet, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 
-// Animasi global
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -42,28 +43,69 @@ export default function Dashboard() {
   const [filterWaktu, setFilterWaktu] = useState("Semua");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [user, setUser] = useState(null);
 
-  // Ambil data transaksi dari localStorage
+  // 🔹 Ambil profil user login
   useEffect(() => {
-    const data = JSON.parse(localStorage.getItem("transactions")) || [];
-    setTransactions(data);
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) return;
 
-    const totalPemasukan = data
-      .filter((t) => t.kategori === "Pemasukan")
-      .reduce((sum, t) => sum + parseFloat(t.nominal), 0);
+        const res = await axios.get("http://localhost:5000/api/auth/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
 
-    const totalPengeluaran = data
-      .filter((t) => t.kategori === "Pengeluaran")
-      .reduce((sum, t) => sum + parseFloat(t.nominal), 0);
+        setUser(res.data);
+      } catch (err) {
+        console.error("Gagal ambil profil:", err);
+        toast.error("Gagal memuat profil pengguna");
+      }
+    };
 
-    setSummary({
-      pemasukan: totalPemasukan,
-      pengeluaran: totalPengeluaran,
-      saldo: totalPemasukan - totalPengeluaran,
-    });
+    fetchProfile();
   }, []);
 
-  // Data chart bulanan
+  // 🔹 Ambil transaksi user dari backend
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) return;
+
+        const res = await axios.get("http://localhost:5000/api/transaksi", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const transaksi = Array.isArray(res.data?.data)
+  ? res.data.data
+  : [];
+
+setTransactions(transaksi);
+
+const totalPemasukan = transaksi
+  .filter((t) => t.kategori === "Pemasukan")
+  .reduce((sum, t) => sum + parseFloat(t.nominal), 0);
+
+const totalPengeluaran = transaksi
+  .filter((t) => t.kategori === "Pengeluaran")
+  .reduce((sum, t) => sum + parseFloat(t.nominal), 0);
+
+setSummary({
+  pemasukan: totalPemasukan,
+  pengeluaran: totalPengeluaran,
+  saldo: totalPemasukan - totalPengeluaran,
+});
+      } catch (err) {
+        console.error("Gagal ambil transaksi:", err);
+        toast.error("Gagal memuat data transaksi");
+      }
+    };
+
+    fetchTransactions();
+  }, []);
+
+  // 🔹 Chart data bulanan
   const chartData = Array.from({ length: 12 }, (_, i) => {
     const bulan = i + 1;
     const pemasukanBulan = transactions
@@ -89,7 +131,7 @@ export default function Dashboard() {
     };
   });
 
-  // Filter transaksi
+  // 🔹 Filter transaksi
   const filteredTransactions = transactions.filter((t) => {
     const tanggal = new Date(t.tanggal);
     const now = new Date();
@@ -124,7 +166,9 @@ export default function Dashboard() {
       <motion.div className="flex-1 p-8 space-y-8">
         {/* Greeting */}
         <motion.div variants={itemVariants}>
-          <h3 className="text-3xl font-semibold mb-1">Halo, Ryan 👋</h3>
+          <h3 className="text-3xl font-semibold mb-1">
+            Halo, {user ? user.nama : "Pengguna"} 👋
+          </h3>
           <p className="text-gray-400">Ringkasan keuangan kamu</p>
         </motion.div>
 
@@ -252,17 +296,14 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </motion.div>
 
-        {/* Transaksi Terbaru dengan Filter */}
+        {/* Transaksi Terbaru */}
         <motion.div
           variants={itemVariants}
           className="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700"
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
-            <h4 className="text-lg font-semibold text-blue-400">
-              Transaksi Terbaru
-            </h4>
+            <h4 className="text-lg font-semibold text-blue-400">Transaksi Terbaru</h4>
 
-            {/* Filter */}
             <div className="flex flex-wrap gap-3 text-sm">
               <select
                 value={filterKategori}
@@ -313,7 +354,7 @@ export default function Dashboard() {
             </p>
           ) : (
             <motion.div
-              key={JSON.stringify(filteredTransactions)} // refresh animasi saat filter berubah
+              key={JSON.stringify(filteredTransactions)}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}

@@ -1,49 +1,38 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import {
-  User,
-  Mail,
-  Lock,
-  Camera,
-  Edit3,
-  Save,
-  Phone,
-  MapPin,
-  Trash2,
-} from "lucide-react";
-
-const initialProfile = {
-  nama: "",
-  email: "",
-  password: "",
-  noTelp: "",
-  alamat: "",
-  foto: "",
-};
+import { User, Mail, Lock, Camera, Edit3, Save, Phone, MapPin, Trash2 } from "lucide-react";
+import axios from "axios";
 
 export default function UserProfile() {
-  const [profile, setProfile] = useState(initialProfile);
+  const [profile, setProfile] = useState({
+    nama: "",
+    email: "",
+    password: "",
+    no_telp: "",
+    alamat: "",
+    foto: "",
+  });
   const [isEditing, setIsEditing] = useState(false);
 
-  // load profile dari localStorage saat mount
+  // 🔹 Ambil data profil dari backend
   useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem("userProfile"));
-    if (stored) setProfile(stored);
+    const token = localStorage.getItem("accessToken");
+    if (!token) return;
+
+   axios
+  .get("http://localhost:5000/api/auth/profile", {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+      .then((res) => setProfile(res.data))
+      .catch((err) => console.error("Gagal ambil profil:", err));
+      
   }, []);
 
-  // helper: simpan ke localStorage & state
-  const saveProfile = (newProfile) => {
-    localStorage.setItem("userProfile", JSON.stringify(newProfile));
-    setProfile(newProfile);
-  };
-
-  // handle perubahan input
   const handleChange = (e) => {
     const { name, value } = e.target;
     setProfile((p) => ({ ...p, [name]: value }));
   };
 
-  // handle upload foto (base64)
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -52,36 +41,29 @@ export default function UserProfile() {
     reader.readAsDataURL(file);
   };
 
-  // simpan perubahan
-  const handleSave = () => {
-    // validasi sederhana
-    if (!profile.nama.trim() || !profile.email.trim()) {
-      alert("Nama dan Email wajib diisi.");
-      return;
+  // 🔹 Simpan ke backend
+  const handleSave = async () => {
+    try {
+      const token = localStorage.getItem("accessToken");
+      await axios.put(
+  "http://localhost:5000/api/auth/profile",
+  {
+    nama: profile.nama,
+    no_telp: profile.no_telp,
+    alamat: profile.alamat,
+  },
+  { headers: { Authorization: `Bearer ${token}` } }
+);
+
+      alert("Profil berhasil disimpan ✅");
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Gagal simpan profil:", err);
+      alert("Gagal menyimpan profil");
     }
-    saveProfile(profile);
-    setIsEditing(false);
-    alert("Profil berhasil disimpan ✅");
   };
 
-  // hapus profil (delete)
-  const handleDelete = () => {
-    const ok = window.confirm(
-      "Yakin ingin menghapus profil ini? Semua data profil akan hilang."
-    );
-    if (!ok) return;
-    localStorage.removeItem("userProfile");
-    setProfile(initialProfile);
-    setIsEditing(false);
-    alert("Profil berhasil dihapus ✅");
-  };
-
-  // reset perubahan yang belum disimpan
-  const handleCancel = () => {
-    const stored = JSON.parse(localStorage.getItem("userProfile")) || initialProfile;
-    setProfile(stored);
-    setIsEditing(false);
-  };
+  const handleCancel = () => setIsEditing(false);
 
   return (
     <motion.div
@@ -100,7 +82,7 @@ export default function UserProfile() {
           Profil Pengguna
         </h1>
 
-        {/* Foto + Nama */}
+        {/* Foto Profil */}
         <div className="flex flex-col items-center mb-8">
           <div className="relative">
             <img
@@ -112,7 +94,6 @@ export default function UserProfile() {
               className="w-40 h-40 rounded-full object-cover border-4 border-blue-500 shadow-lg"
             />
 
-            {/* tombol upload foto hanya saat edit */}
             {isEditing && (
               <>
                 <label
@@ -138,7 +119,7 @@ export default function UserProfile() {
           <p className="text-gray-400">{profile.email || "Belum ada email"}</p>
         </div>
 
-        {/* Form profil */}
+        {/* Form */}
         <div className="space-y-6">
           {/* Nama */}
           <div>
@@ -153,25 +134,6 @@ export default function UserProfile() {
                 className={`bg-transparent w-full outline-none text-white ${
                   !isEditing && "opacity-70 cursor-not-allowed"
                 }`}
-                placeholder="Masukkan nama lengkap"
-              />
-            </div>
-          </div>
-
-          {/* Email */}
-          <div>
-            <label className="block mb-2 text-gray-400">Email</label>
-            <div className="flex items-center bg-gray-700 rounded-lg px-4 py-3">
-              <Mail className="text-gray-400 mr-3" size={18} />
-              <input
-                name="email"
-                value={profile.email}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`bg-transparent w-full outline-none text-white ${
-                  !isEditing && "opacity-70 cursor-not-allowed"
-                }`}
-                placeholder="example@mail.com"
               />
             </div>
           </div>
@@ -182,14 +144,13 @@ export default function UserProfile() {
             <div className="flex items-center bg-gray-700 rounded-lg px-4 py-3">
               <Phone className="text-gray-400 mr-3" size={18} />
               <input
-                name="noTelp"
-                value={profile.noTelp}
+                name="no_telp"
+                value={profile.no_telp || ""}
                 onChange={handleChange}
                 disabled={!isEditing}
                 className={`bg-transparent w-full outline-none text-white ${
                   !isEditing && "opacity-70 cursor-not-allowed"
                 }`}
-                placeholder="0812xxxx"
               />
             </div>
           </div>
@@ -201,55 +162,26 @@ export default function UserProfile() {
               <MapPin className="text-gray-400 mr-3" size={18} />
               <input
                 name="alamat"
-                value={profile.alamat}
+                value={profile.alamat || ""}
                 onChange={handleChange}
                 disabled={!isEditing}
                 className={`bg-transparent w-full outline-none text-white ${
                   !isEditing && "opacity-70 cursor-not-allowed"
                 }`}
-                placeholder="Alamat lengkap"
               />
             </div>
           </div>
 
-          {/* Password */}
-          <div>
-            <label className="block mb-2 text-gray-400">Password</label>
-            <div className="flex items-center bg-gray-700 rounded-lg px-4 py-3">
-              <Lock className="text-gray-400 mr-3" size={18} />
-              <input
-                name="password"
-                type="password"
-                value={profile.password}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`bg-transparent w-full outline-none text-white ${
-                  !isEditing && "opacity-70 cursor-not-allowed"
-                }`}
-                placeholder={isEditing ? "Masukkan password baru (opsional)" : "********"}
-              />
-            </div>
-          </div>
-
-          {/* Aksi: Edit / Save / Cancel / Delete */}
+          {/* Tombol Aksi */}
           <div className="pt-6 flex flex-col md:flex-row justify-center items-center gap-4">
             {!isEditing ? (
-              <>
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 px-6 py-3 bg-yellow-500 hover:bg-yellow-600 rounded-xl font-semibold transition"
-                >
-                  <Edit3 size={18} /> Edit Profil
-                </motion.button>
-
-                <button
-                  onClick={handleDelete}
-                  className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl font-semibold transition"
-                >
-                  <Trash2 size={18} /> Hapus Profil
-                </button>
-              </>
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 px-6 py-3 bg-yellow-500 hover:bg-yellow-600 rounded-xl font-semibold transition"
+              >
+                <Edit3 size={18} /> Edit Profil
+              </motion.button>
             ) : (
               <>
                 <motion.button
@@ -265,14 +197,6 @@ export default function UserProfile() {
                   className="px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-xl font-semibold transition"
                 >
                   Batal
-                </button>
-
-                {/* Delete tetap tersedia saat edit (opsional) */}
-                <button
-                  onClick={handleDelete}
-                  className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl font-semibold transition"
-                >
-                  <Trash2 size={18} /> Hapus Profil
                 </button>
               </>
             )}

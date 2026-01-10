@@ -1,9 +1,31 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 export default function Home() {
-  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) return;
+
+        const res = await axios.get("http://localhost:5000/api/auth/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        // ✅ Ambil langsung data user
+        setUser(res.data);
+      } catch (err) {
+        console.error("Gagal memuat profil:", err);
+        toast.error("Gagal memuat profil pengguna");
+      }
+    };
+
+    fetchProfile();
+  }, []);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-linear-to-b from-gray-900 via-gray-800 to-gray-900 text-white font-poppins overflow-hidden relative">
@@ -18,10 +40,11 @@ export default function Home() {
         className="text-center z-10"
       >
         <h1 className="text-5xl md:text-6xl font-bold mb-6 text-white drop-shadow-lg">
-          Selamat Datang di <span className="text-blue-400">SmartMoney</span>
+          Selamat Datang{user ? `, ${user.nama}` : ""} 👋
         </h1>
         <p className="text-gray-300 text-lg max-w-xl mx-auto mb-10">
-          Kelola keuanganmu dengan mudah, pantau pengeluaran, dan capai tujuan finansialmu bersama SmartMoney 💸
+          Kelola keuanganmu dengan mudah, pantau pengeluaran, dan capai tujuan
+          finansialmu bersama <span className="text-blue-400 font-semibold">SmartMoney</span> 💸
         </p>
       </motion.div>
 

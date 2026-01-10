@@ -14,8 +14,9 @@ export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("user"); 
+    navigate("/login", { replace: true }); 
   };
 
   const handleToggleSidebar = () => setSidebarOpen(!sidebarOpen);
@@ -33,7 +34,7 @@ export default function MainLayout() {
       {/* Tombol hamburger — hanya muncul di mobile */}
       <button
         onClick={handleToggleSidebar}
-        className="md:hidden fixed top-4 right-4 z-[1000] backdrop-blur-md bg-white/10 border border-white/20 p-3 rounded-full shadow-lg transition-all duration-300 hover:bg-white/20 active:scale-95"
+        className="md:hidden fixed top-4 right-4 z-1000 backdrop-blur-md bg-white/10 border border-white/20 p-3 rounded-full shadow-lg transition-all duration-300 hover:bg-white/20 active:scale-95"
       >
         {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
       </button>

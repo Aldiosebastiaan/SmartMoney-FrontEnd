@@ -3,15 +3,34 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
+import axios from "axios";
 
 export default function Register() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [form, setForm] = useState({
+    nama: "",
+    email: "",
+    password: "",
+  });
 
-  const handleRegister = (e) => {
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleRegister = async (e) => {
     e.preventDefault();
-    toast.success("Registrasi berhasil!");
-    navigate("/login");
+    try {
+      await axios.post("http://localhost:5000/api/auth/register", {
+        nama: form.nama,
+        email: form.email,
+        password: form.password,
+      });
+      toast.success("Registrasi berhasil!");
+      navigate("/login");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Gagal registrasi!");
+    }
   };
 
   return (
@@ -46,14 +65,16 @@ export default function Register() {
           Daftar Akun
         </h2>
 
-        {/* === Form === */}
         <form onSubmit={handleRegister} className="space-y-5">
-          {/* Nama Lengkap */}
+          {/* Nama */}
           <div>
             <label className="text-sm font-medium text-white/70">Nama Lengkap</label>
             <div className="flex items-center mt-2 border border-white/20 rounded-lg px-3 py-2 bg-white/5">
               <User size={20} className="text-white/50" />
               <input
+                name="nama"
+                value={form.nama}
+                onChange={handleChange}
                 type="text"
                 placeholder="Nama lengkap kamu"
                 className="w-full ml-2 bg-transparent outline-none text-white placeholder-white/40"
@@ -68,6 +89,9 @@ export default function Register() {
             <div className="flex items-center mt-2 border border-white/20 rounded-lg px-3 py-2 bg-white/5">
               <Mail size={20} className="text-white/50" />
               <input
+                name="email"
+                value={form.email}
+                onChange={handleChange}
                 type="email"
                 placeholder="example@mail.com"
                 className="w-full ml-2 bg-transparent outline-none text-white placeholder-white/40"
@@ -82,6 +106,9 @@ export default function Register() {
             <div className="flex items-center mt-2 border border-white/20 rounded-lg px-3 py-2 bg-white/5 relative">
               <Lock size={20} className="text-white/50" />
               <input
+                name="password"
+                value={form.password}
+                onChange={handleChange}
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 className="w-full ml-2 bg-transparent outline-none text-white placeholder-white/40"
@@ -114,7 +141,6 @@ export default function Register() {
           </motion.button>
         </form>
 
-        {/* Sudah punya akun */}
         <p className="text-center text-sm text-white/60 mt-6">
           Sudah punya akun?{" "}
           <Link

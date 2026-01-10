@@ -1,159 +1,189 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import React, { useEffect, useState } from "react";
+import api from "../../api/axios.js";
+import toast from "react-hot-toast";
 
 export default function TransactionForm() {
-  const [form, setForm] = useState({
-    nama: "",
-    kategori: "",
-    nominal: "",
-    tanggal: "",
-    catatan: "",
-  });
+  const [form, setForm] = useState({ nama: "", kategori: "", nominal: "", tanggal: "" });
+  const [transaksi, setTransaksi] = useState([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [limit, setLimit] = useState(5); // Ubah limit menjadi state
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const fetchTransaksi = async (pageNumber = 1, currentLimit = limit) => {
+    try {
+      // Gunakan currentLimit yang dipilih
+      const res = await api.get(`/transaksi?page=${pageNumber}&limit=${currentLimit}`);
+      setTransaksi(res.data.data);
+      setTotalPages(res.data.pagination.totalPages);
+    } catch (err) {
+      console.error("Gagal memuat data:", err);
+    }
   };
 
-  const handleSubmit = (e) => {
+  // Fetch ulang jika page atau limit berubah
+  useEffect(() => {
+    fetchTransaksi(page, limit);
+  }, [page, limit]);
+
+  const handleLimitChange = (e) => {
+    setLimit(Number(e.target.value));
+    setPage(1); // Reset ke halaman 1 jika limit berubah
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!form.nama || !form.kategori || !form.nominal || !form.tanggal) {
-      alert("Harap isi semua field wajib terlebih dahulu!");
+      toast.error("Semua field wajib diisi");
       return;
     }
 
-    const newTransaction = {
-      id: Date.now(),
-      nama: form.nama,
-      kategori: form.kategori,
-      nominal: parseFloat(form.nominal),
-      tanggal: form.tanggal,
-      catatan: form.catatan,
-    };
+    try {
+      await api.post("/transaksi", {
+        ...form,
+        nominal: Number(form.nominal),
+      });
 
-    // Ambil data lama dari localStorage
-    const existingData = JSON.parse(localStorage.getItem("transactions")) || [];
+      toast.success("Transaksi berhasil ditambahkan");
+      setForm({ nama: "", kategori: "", nominal: "", tanggal: "" });
+      fetchTransaksi(1);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Gagal menambahkan transaksi");
+    }
+  };
 
-    // Tambahkan data baru
-    const updatedData = [...existingData, newTransaction];
+  const handleDelete = async (id) => {
+    if (!window.confirm("Yakin ingin menghapus transaksi ini?")) return;
 
-    // Simpan lagi ke localStorage
-    localStorage.setItem("transactions", JSON.stringify(updatedData));
-
-    alert("✅ Transaksi berhasil disimpan!");
-    setForm({
-      nama: "",
-      kategori: "",
-      nominal: "",
-      tanggal: "",
-      catatan: "",
-    });
+    try {
+      await api.delete(`/transaksi/${id}`);
+      toast.success("Transaksi dihapus");
+      fetchTransaksi(page);
+    } catch (err) {
+      toast.error("Gagal menghapus transaksi");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center px-2">
-      <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: "easeOut" }}
-        className="w-full max-w-5xl bg-gray-800/70 backdrop-blur-lg p-10 rounded-2xl border border-white/10 shadow-xl"
+    <div className="p-6 text-white">
+      <h2 className="text-2xl font-bold mb-4">Tambah Transaksi</h2>
+
+      {/* FORM */}
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"
       >
-        <h1 className="text-4xl font-bold mb-10 text-center text-blue-400">
-          Tambah Transaksi
-        </h1>
+        <input
+          type="text"
+          name="nama"
+          value={form.nama}
+          onChange={handleLimitChange}
+          placeholder="Nama transaksi"
+          className="p-2 rounded bg-gray-800 border border-gray-700"
+        />
+        <select
+          name="kategori"
+          value={form.kategori}
+          onChange={handleLimitChange}
+          className="p-2 rounded bg-gray-800 border border-gray-700"
+        >
+          <option value="">Pilih kategori</option>
+          <option value="Pemasukan">Pemasukan</option>
+          <option value="Pengeluaran">Pengeluaran</option>
+        </select>
+        <input
+          type="number"
+          name="nominal"
+          value={form.nominal}
+          onChange={handleLimitChange}
+          placeholder="Nominal"
+          className="p-2 rounded bg-gray-800 border border-gray-700"
+        />
+        <input
+          type="date"
+          name="tanggal"
+          value={form.tanggal}
+          onChange={handleLimitChange}
+          className="p-2 rounded bg-gray-800 border border-gray-700"
+        />
+        <button className="col-span-4 bg-blue-600 py-2 rounded">
+          Simpan Transaksi
+        </button>
+      </form>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8">
-          {/* Nama Transaksi */}
-          <div className="col-span-2 sm:col-span-1">
-            <label className="block text-sm font-medium mb-1">
-              Nama Transaksi
-            </label>
-            <input
-              type="text"
-              name="nama"
-              value={form.nama}
-              onChange={handleChange}
-              placeholder="Contoh: Belanja Bulanan"
-              className="w-full px-4 py-2 rounded-lg bg-gray-700/50 text-white placeholder-gray-400 
-                         focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+      <div className="bg-gray-800 p-4 rounded-t-xl border-x border-t border-gray-700 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-400">Tampilkan</span>
+          <select 
+            value={limit} 
+            onChange={handleLimitChange}
+            className="bg-gray-900 border border-gray-700 rounded p-1 text-sm outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+          <span className="text-sm text-gray-400">entries</span>
+        </div>
+      </div>
 
-          {/* Kategori */}
-          <div className="col-span-2 sm:col-span-1">
-            <label className="block text-sm font-medium mb-1">Kategori</label>
-            <select
-              name="kategori"
-              value={form.kategori}
-              onChange={handleChange}
-              className="w-full px-4 py-2 rounded-lg bg-gray-700/50 text-white 
-                         focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Pilih Kategori</option>
-              <option value="Pemasukan">Pemasukan</option>
-              <option value="Pengeluaran">Pengeluaran</option>
-              <option value="Tabungan">Tabungan</option>
-            </select>
-          </div>
+      {/* TABLE */}
+      <table className="w-full border border-gray-700 text-sm">
+        <thead className="bg-gray-800">
+          <tr>
+            <th className="p-2">No</th>
+            <th className="p-2">Nama</th>
+            <th className="p-2">Kategori</th>
+            <th className="p-2">Nominal</th>
+            <th className="p-2">Tanggal</th>
+            <th className="p-2">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {transaksi.map((t, i) => (
+            <tr key={t.id} className="border-t border-gray-700">
+              <td className="p-2">{(page - 1) * limit + i + 1}</td>
+              <td className="p-2">{t.nama}</td>
+              <td className="p-2">{t.kategori}</td>
+              <td className="p-2">Rp {Number(t.nominal).toLocaleString("id-ID")}</td>
+              <td className="p-2">{new Date(t.tanggal).toLocaleDateString("id-ID")}</td>
+              <td className="p-2">
+                <button
+                  onClick={() => handleDelete(t.id)}
+                  className="text-red-400"
+                >
+                  Hapus
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
-          {/* Nominal */}
-          <div className="col-span-2 sm:col-span-1">
-            <label className="block text-sm font-medium mb-1">
-              Nominal (Rp)
-            </label>
-            <input
-              type="number"
-              name="nominal"
-              value={form.nominal}
-              onChange={handleChange}
-              placeholder="Contoh: 500000"
-              className="w-full px-4 py-2 rounded-lg bg-gray-700/50 text-white placeholder-gray-400 
-                         focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+{/* PAGINATION */}
+      <div className="flex justify-center gap-4 mt-4 items-center">
+        <button
+          disabled={page === 1}
+          onClick={() => setPage((prev) => prev - 1)} // Gunakan functional update
+          className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600 disabled:opacity-40"
+        >
+          Prev
+        </button>
 
-          {/* Tanggal Transaksi */}
-          <div className="col-span-2 sm:col-span-1">
-            <label className="block text-sm font-medium mb-1">
-              Tanggal Transaksi
-            </label>
-            <input
-              type="date"
-              name="tanggal"
-              value={form.tanggal}
-              onChange={handleChange}
-              className="w-full px-4 py-2 rounded-lg bg-gray-700/50 text-white 
-                         focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+        <span className="font-semibold">
+          Halaman {page} dari {totalPages}
+        </span>
 
-          {/* Catatan */}
-          <div className="col-span-2">
-            <label className="block text-sm font-medium mb-1">Catatan</label>
-            <textarea
-              name="catatan"
-              value={form.catatan}
-              onChange={handleChange}
-              placeholder="Tuliskan catatan tambahan..."
-              className="w-full px-4 py-2 rounded-lg bg-gray-700/50 text-white placeholder-gray-400 
-                         focus:outline-none focus:ring-2 focus:ring-blue-500 h-28 resize-none"
-            ></textarea>
-          </div>
+        <button
+          disabled={page === totalPages}
+          onClick={() => setPage((prev) => prev + 1)} // Gunakan functional update
+          className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600 disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
 
-          {/* Tombol Simpan */}
-          <div className="col-span-2 flex justify-end">
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              type="submit"
-              className="bg-linear-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 
-                         px-8 py-3 rounded-lg font-semibold text-white transition-all shadow-lg"
-            >
-              Simpan Transaksi
-            </motion.button>
-          </div>
-        </form>
-      </motion.div>
     </div>
   );
 }
