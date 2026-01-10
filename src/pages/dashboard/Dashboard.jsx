@@ -74,7 +74,7 @@ export default function Dashboard() {
         const token = localStorage.getItem("accessToken");
         if (!token) return;
 
-        const res = await api.get("/api/transaksi")
+        const res = await api.get("/transaksi")
 
         const transaksi = Array.isArray(res.data?.data)
   ? res.data.data
