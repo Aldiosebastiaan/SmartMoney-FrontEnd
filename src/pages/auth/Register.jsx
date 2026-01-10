@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
-import axios from "axios";
+import api from "../../api/axios.js";
 
 export default function Register() {
   const navigate = useNavigate();
