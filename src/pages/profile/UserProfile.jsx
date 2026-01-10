@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { User, Mail, Lock, Camera, Edit3, Save, Phone, MapPin, Trash2 } from "lucide-react";
-import axios from "axios";
+import { api } from "axios";
 
 export default function UserProfile() {
   const [profile, setProfile] = useState({
@@ -19,10 +19,8 @@ export default function UserProfile() {
     const token = localStorage.getItem("accessToken");
     if (!token) return;
 
-   axios
-  .get("http://localhost:5000/api/auth/profile", {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+   api
+  .get("/auth/profile")
       .then((res) => setProfile(res.data))
       .catch((err) => console.error("Gagal ambil profil:", err));
       

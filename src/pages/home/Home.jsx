@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import axios from "axios";
+import {api} from "axios";
 import toast from "react-hot-toast";
 
 export default function Home() {
